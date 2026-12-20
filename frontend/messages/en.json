@@ -3290,6 +3290,8 @@
     "editLineMonths": "Amount per month (closed months can't be edited)",
     "editLineTotal": "Year total:",
     "editLineBefore": "before:",
+    "editLineDesc": "Detail description",
+    "editLineDescPh": "E.g.: GM travel per diem, dinner with agencies…",
     "onlyCheckbook": "checkbook only",
     "seedBtn": "+ Open the catalog accounts",
     "seedHint": "Opens the catalog's accounts at zero for this department",
