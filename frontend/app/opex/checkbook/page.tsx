@@ -159,7 +159,11 @@ function EditarLineaModal({ acct, line, meses, busy, cerrado, onClose, onSave }:
   const [total, setTotal] = useState("");
   // Acepta una cuenta escrita a mano («170*12»), no solo un número: ver lib/calcular.ts.
   // Sirve igual para el campo de reparto y para los doce meses.
-  const num = (s: string) => calcular(s);
+  // ⚠️ La casilla vacía vale 0, como con el `Number()` anterior. `calcular("")` da NaN,
+  // y sin esta guarda el que vacía un mes para dejarlo en cero —algo que ya se hacía—
+  // se encontraba la casilla en rojo y el botón de guardar apagado. Lo vio la sesión
+  // de CWL al portar esto (97fad4e allá); acá había entrado con la arista.
+  const num = (s: string) => (String(s ?? "").trim() === "" ? 0 : calcular(s));
   const nums = vals.map(num);
   const abiertos = MONTH_KEYS.map((_, i) => i).filter(i => !cerrado(i + 1));
   const malos = nums.map((v, i) => !cerrado(i + 1) && !Number.isFinite(v));
