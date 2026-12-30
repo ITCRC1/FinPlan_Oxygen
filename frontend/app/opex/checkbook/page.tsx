@@ -1,6 +1,7 @@
 "use client";
 import { usePlanningScenario, usePlanningScenarioConUrl, sharedScenarioOr } from "@/lib/planningScenario";
 import { manejarPegado, numeroDeExcel, repartirPegado } from "@/lib/pegarGrilla";
+import { calcular, esCuenta } from "@/lib/calcular";
 import { elegir } from "@/lib/escenarioPreferido";
 import { useMesesCerrados, CELDA_CERRADA, CABECERA_CERRADA, TITULO_CERRADO }
   from "@/lib/mesesCerrados";
@@ -156,7 +157,9 @@ function EditarLineaModal({ acct, line, meses, busy, cerrado, onClose, onSave }:
   const [desc, setDesc] = useState(line.detail_desc ?? "");
   const cambioDesc = desc.trim() !== (line.detail_desc ?? "").trim();
   const [total, setTotal] = useState("");
-  const num = (s: string) => Number(String(s).replace(/[\s,$₡]/g, ""));
+  // Acepta una cuenta escrita a mano («170*12»), no solo un número: ver lib/calcular.ts.
+  // Sirve igual para el campo de reparto y para los doce meses.
+  const num = (s: string) => calcular(s);
   const nums = vals.map(num);
   const abiertos = MONTH_KEYS.map((_, i) => i).filter(i => !cerrado(i + 1));
   const malos = nums.map((v, i) => !cerrado(i + 1) && !Number.isFinite(v));
@@ -228,6 +231,11 @@ function EditarLineaModal({ acct, line, meses, busy, cerrado, onClose, onSave }:
             placeholder={`${simbolo}0.00`} disabled={!abiertos.length}
             style={{ ...inp, width: 180, textAlign: "right" }}
             onKeyDown={e => { if (e.key === "Enter") repartir(); }} />
+          {esCuenta(total) && Number.isFinite(num(total)) && (
+            <span className="mono" style={{ alignSelf: "center", fontSize: 12.5, color: "var(--text-secondary)" }}>
+              = {simbolo}{num(total).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
+          )}
           <button onClick={repartir} disabled={!puedeRepartir} style={{
             padding: "6px 14px", fontSize: 12.5, borderRadius: 5,
             cursor: puedeRepartir ? "pointer" : "not-allowed",
@@ -250,6 +258,11 @@ function EditarLineaModal({ acct, line, meses, busy, cerrado, onClose, onSave }:
                   style={{ ...inp, textAlign: "right", fontSize: 12.5,
                     ...(cer ? { ...CELDA_CERRADA, cursor: "not-allowed" } : {}),
                     borderColor: malos[i] ? "var(--negative)" : "var(--border-medium)" }} />
+                {!cer && esCuenta(vals[i]) && Number.isFinite(nums[i]) && (
+                  <div className="mono" style={{ fontSize: 10, color: "var(--text-secondary)", textAlign: "right", marginTop: 2 }}>
+                    = {nums[i].toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                )}
               </div>
             );
           })}
