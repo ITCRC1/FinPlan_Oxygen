@@ -562,12 +562,21 @@ async def mark_current_forecast(scenario_id: str, db: AsyncSession = Depends(get
 
 async def _clone_scenario_data(db, source_id: str, new: Scenario) -> None:
     """Copia al escenario `new` (ya flushed) el TC + todos los datasets de planning
-    y el snapshot P&L del origen. Usado por snapshot mensual y rollover Budget→Forecast."""
-    rates = (await db.execute(
-        select(ExchangeRate).where(ExchangeRate.scenario_id == source_id))).scalars().all()
-    for r in rates:
-        db.add(ExchangeRate(id=str(uuid.uuid4()), scenario_id=new.id, hotel_id=new.hotel_id,
-                            month=r.month, year=r.year, tc_crc_usd=r.tc_crc_usd))
+    y el snapshot P&L del origen. Usado por snapshot mensual y rollover Budget→Forecast.
+
+    ⚠️ El TC viaja UNA sola vez, dentro de `COPY_DATASETS["rates"]`. Acá había
+    además un bucle propio que lo copiaba de nuevo, así que toda foto mensual y
+    todo rollover nacían con **24 filas de tipo de cambio en vez de 12** — dos
+    por mes. Medido el 2026-12-29 al sacar la foto de agosto de Oxygen.
+
+    No movía ningún número —las dos copias valían lo mismo y `get_tc` lee la
+    primera— y por eso nadie lo vio. Lo que rompía es a futuro: corregir el TC
+    de un mes edita UNA de las dos filas y deja la otra vieja esperando. El día
+    que el sistema lea esa, los salarios en colones salen mal y nada avisa.
+
+    También rompía la regla del proyecto: todo escenario tiene exactamente 12
+    filas de TC (CLAUDE.md §11.7).
+    """
     for models in COPY_DATASETS.values():
         for Model in models:
             rows = (await db.execute(
