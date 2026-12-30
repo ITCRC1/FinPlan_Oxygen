@@ -163,6 +163,12 @@ function EditarLineaModal({ acct, line, meses, busy, cerrado, onClose, onSave }:
   // y sin esta guarda el que vacía un mes para dejarlo en cero —algo que ya se hacía—
   // se encontraba la casilla en rojo y el botón de guardar apagado. Lo vio la sesión
   // de CWL al portar esto (97fad4e allá); acá había entrado con la arista.
+  //
+  // No es cosmética. El botón apagado era lo ÚNICO que impedía perder el dato: en
+  // `guardar()` el mes se manda solo si `Math.abs(nums[i] - actual[i]) > 0.0049`, y
+  // con NaN esa comparación da `false`. O sea que un mes vaciado no se habría guardado
+  // como 0: se habría salteado en silencio, dejando el valor viejo en la base sin que
+  // nada avisara. Lo notó la sesión de Gardens (326b340 allá).
   const num = (s: string) => (String(s ?? "").trim() === "" ? 0 : calcular(s));
   const nums = vals.map(num);
   const abiertos = MONTH_KEYS.map((_, i) => i).filter(i => !cerrado(i + 1));
